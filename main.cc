@@ -1127,6 +1127,7 @@ else if(command[0].compare("-defining") == 0) {
       return error ? error+1 : 0;
     }
   }
+  return 1;
 }
 
 
