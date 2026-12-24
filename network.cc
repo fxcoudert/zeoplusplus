@@ -389,6 +389,8 @@ void extendVorNet(VORONOI_NETWORK *vornet, VORONOI_NETWORK *newNet, DELTA_POS di
   newNet->nodes.clear();
   newNet->edges.clear();
   int factor = 10;
+  newNet->nodes.reserve(vornet->nodes.size() * (factor + 1));
+  newNet->edges.reserve(vornet->edges.size() * (factor + 1));
   newNet->v_a = vornet->v_a.scale(direction.x * factor);
   newNet->v_b = vornet->v_b.scale(direction.y * factor);
   newNet->v_c = vornet->v_c.scale(direction.z * factor);
@@ -535,13 +537,18 @@ void NEWcalculateFreeSphereParameters(MATERIAL *Mat){
 
   DELTA_POS directions [3] = {DELTA_POS(1,0,0), DELTA_POS(0,1,0), DELTA_POS(0,0,1)};
   for(unsigned int i = 0; i < 3; i++){
-    VORONOI_NETWORK newNet;
     set<int> sourceNodes;
     map<int,int> idAliases;
-    extendVorNet(&(Mat->vornet), &newNet, directions[i], &idAliases, &sourceNodes);
-   
     DIJKSTRA_NETWORK dnet;
-    DIJKSTRA_NETWORK::buildDijkstraNetwork(&newNet,&dnet);
+
+    {
+      /* newNet is scoped to this block, because it is a heavy object and we want to
+       * reclaim memory as soon as possible.
+       */
+      VORONOI_NETWORK newNet;
+      extendVorNet(&(Mat->vornet), &newNet, directions[i], &idAliases, &sourceNodes);
+      DIJKSTRA_NETWORK::buildDijkstraNetwork(&newNet, &dnet);
+    }
 
     TRAVERSAL_NETWORK analyzeNet = TRAVERSAL_NETWORK(directions[i].x,directions[i].y,directions[i].z, &dnet);    
     pair<bool,PATH> results = analyzeNet.findMaxFreeSphere(&idAliases, &sourceNodes);
